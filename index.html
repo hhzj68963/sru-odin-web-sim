@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SRU × Odin1 · 端到端无图导航 Web 控制台</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">◈</div>
+    <div>
+      <h1>SRU × Odin1 <span>无图导航控制台</span></h1>
+      <p>Spatially-Enhanced Recurrent Memory · Mapless Navigation · 纯 Web 复现</p>
+    </div>
+  </div>
+  <div id="statusBadge" class="badge">○ 已暂停</div>
+</header>
+
+<main class="layout">
+  <section class="viewport-panel">
+    <div class="canvas-wrap">
+      <canvas id="world"></canvas>
+      <div class="canvas-hint">点击场地任意处设置导航目标 (Goal)</div>
+    </div>
+
+    <div class="controlbar">
+      <button id="btnRun" class="btn primary">▶ 开始</button>
+      <button id="btnReset" class="btn">↺ 重置</button>
+      <button id="btnResetMemory" class="btn ghost">清除记忆 h/c</button>
+
+      <div class="divider"></div>
+
+      <div class="mode-switch">
+        <button data-mode="auto" class="mode active">🤖 端到端自动导航</button>
+        <button data-mode="manual" class="mode">🎮 手动遥控</button>
+      </div>
+
+      <div class="divider"></div>
+
+      <label class="ctl">场景
+        <select id="scenario">
+          <option value="corridor">障碍走廊</option>
+          <option value="clutter">杂乱障碍场</option>
+          <option value="warehouse">仓储货架</option>
+        </select>
+      </label>
+      <label class="ctl">速度
+        <input id="speed" type="range" min="0.25" max="3" step="0.25" value="1">
+        <span id="speedVal" class="val">1.0×</span>
+      </label>
+      <label class="chk"><input id="chkRays" type="checkbox" checked> 深度射线</label>
+      <label class="chk"><input id="chkTrail" type="checkbox" checked> 路径轨迹</label>
+    </div>
+  </section>
+
+  <aside class="sidebar">
+    <div class="card">
+      <h2>实时遥测 <span class="sub">Telemetry</span></h2>
+      <div class="kv"><span>位置 (x, y)</span><b id="tPos">(0.00, 0.00)</b></div>
+      <div class="kv"><span>朝向 yaw</span><b id="tYaw">0.0°</b></div>
+      <div class="kv"><span>cmd_vel (vx/vy/ωz)</span><b id="tVel">0 / 0 / 0</b></div>
+      <div class="kv"><span>距目标</span><b id="tDist">0.00 m</b></div>
+      <div class="kv"><span>运行时间</span><b id="tTime">0.0 s</b></div>
+      <div class="kv"><span>碰撞次数</span><b id="tCollision">0</b></div>
+      <div class="kv"><span>路径长度</span><b id="tPath">0.0 m</b></div>
+      <div class="kv"><span>渲染 FPS</span><b id="tFps">0</b></div>
+    </div>
+
+    <div class="card">
+      <h2>策略管线 <span class="sub">SRU Policy Pipeline</span></h2>
+      <div class="pipe">
+        <div class="pipe-step"><span class="num">1</span><div><b>深度编码</b><small>depth → VAE latent</small></div><em id="tObs">2576 (16 状态 + 2560 深度)</em></div>
+        <div class="pipe-step"><span class="num">2</span><div><b>循环记忆</b><small>LSTM-SRU h/c</small></div><em id="tHidden">512 × 1 层</em></div>
+        <div class="pipe-step"><span class="num">3</span><div><b>动作头</b><small>tanh(raw) × scale</small></div><em id="tRaw">0 / 0 / 0</em></div>
+      </div>
+      <div class="kv"><span>前方通透度</span><b id="tFront">100%</b></div>
+      <div class="mem">
+        <div class="mem-label">循环记忆痕迹 · 障碍方向 (64 通道)</div>
+        <div id="memBar" class="mem-bar"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>深度感知 <span class="sub">Odin1 Depth (64 rays)</span></h2>
+      <canvas id="depthView" width="320" height="70"></canvas>
+      <p class="note">近处障碍 = 暖色，空旷 = 冷色。裁剪范围 0.25–10 m。</p>
+    </div>
+  </aside>
+</main>
+
+<footer class="footbar">
+  <span>算法来源：<a href="https://github.com/ManifoldTechLtd/SRU-Odin" target="_blank">ManifoldTechLtd/SRU-Odin</a> (MIT)</span>
+  <span>·</span>
+  <span>论文：Spatially-Enhanced Recurrent Memory for Long-Range Mapless Navigation (IJRR 2025)</span>
+  <span>·</span>
+  <span>策略为算法复现，真实部署需替换为训练导出的 ONNX 权重</span>
+</footer>
+
+<div id="toast" class="toast"></div>
+
+<script src="js/sru-policy.js"></script>
+<script src="js/simulator.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
